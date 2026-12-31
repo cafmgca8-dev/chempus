@@ -417,12 +417,14 @@ button{font:inherit;}
 .modal-order{max-width:980px; max-height:calc(100vh - 24px);}
 .modal-order.trial-mode{max-width:600px;}
 .modal-order .modal-head{padding:16px 24px 12px;}
-.modal-order .modal-body{padding:14px 24px calc(16px + env(safe-area-inset-bottom));}
+.modal-order .modal-body{padding:12px 24px calc(12px + env(safe-area-inset-bottom));}
 .checkout-grid{display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); gap:20px; align-items:start;}
 .checkout-grid.is-trial{grid-template-columns:minmax(0,1fr);}
 .ck-left .order-summary{margin:0;}
 .ck-left .ck-section{margin:12px 0 0;}
+.ck-right .ck-section{margin-top:10px;}
 .ck-right .ck-section:first-child{margin-top:0;}
+.ck-right .order-fine{text-align:left; margin:8px 0 0; font-size:11.5px;}
 .ck-agree-box{margin:12px 0 0;}
 @media (max-width:900px){
   .modal-order{max-width:600px;}
@@ -516,7 +518,7 @@ button{font:inherit;}
   color:var(--cyan-2); font-size:11px; font-weight:800; letter-spacing:.02em;
 }
 .guest-banner strong{color:var(--cyan-2);}
-.ck-title{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; font-size:13px; font-weight:800; color:#fff; letter-spacing:-.01em;}
+.ck-title{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 6px; font-size:13px; font-weight:800; color:#fff; letter-spacing:-.01em;}
 .ck-title small{font-weight:600; font-size:11.5px; color:var(--muted);}
 .ck-section{margin:14px 0 0;}
 .field-row{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:10px;}
@@ -527,6 +529,7 @@ button{font:inherit;}
 #payment-method{min-height:88px; border-radius:14px; overflow:hidden; background:#fff;}
 #payment-method iframe{display:block;}
 #agreement{min-height:44px; border-radius:14px; overflow:hidden;}
+.pay-loading[hidden]{display:none;}
 .pay-loading{
   display:flex; align-items:center; justify-content:center; gap:9px; padding:24px 12px;
   border-radius:14px; background:rgba(8,14,38,.7); border:1px dashed var(--line-2);
@@ -547,6 +550,14 @@ button{font:inherit;}
 .btn-pay{margin-top:14px; min-height:54px; font-size:16px;}
 .btn[disabled]{opacity:.55; cursor:not-allowed; pointer-events:none;}
 .os-sub{display:block; margin-top:2px; font-size:11.5px; font-weight:500; color:var(--muted);}
+.ck-foot{flex-direction:column; align-items:stretch; gap:8px; padding:12px 24px calc(14px + env(safe-area-inset-bottom));}
+.ck-foot[hidden]{display:none;}
+.ck-foot .pay-status{margin:0;}
+.ck-foot-row{display:flex; align-items:center; justify-content:space-between; gap:16px;}
+.ck-foot-total{display:flex; flex-direction:column; gap:2px; line-height:1.2;}
+.ck-foot-total span{font-size:11.5px; color:var(--muted); font-weight:600;}
+.ck-foot-total strong{font-size:21px; font-weight:800; color:#fff; font-variant-numeric:tabular-nums; letter-spacing:-.01em;}
+.ck-foot .btn-pay{margin-top:0; min-height:50px; padding:0 26px; font-size:15.5px; flex:none; min-width:200px;}
 
 
 /* ---------- Real app screenshot showcase ---------- */
@@ -1491,22 +1502,27 @@ button{font:inherit;}
             <div class="ck-right">
               <div class="ck-section" id="payMethodSection">
                 <h3 class="ck-title"><span>결제수단</span><small>토스페이먼츠</small></h3>
-                <div id="payment-method">
-                  <div class="pay-loading"><span class="spinner" aria-hidden="true"></span>결제수단을 불러오는 중입니다…</div>
-                </div>
+                <div id="payment-method"></div>
+                <div class="pay-loading" id="payLoading"><span class="spinner" aria-hidden="true"></span>결제수단을 불러오는 중입니다…</div>
               </div>
               <div class="ck-section" id="payAgreeSection">
                 <h3 class="ck-title"><span>약관 동의</span><small>전자금융거래 약관</small></h3>
                 <div id="agreement"></div>
+                <div class="pay-loading" id="agreeLoading"><span class="spinner" aria-hidden="true"></span>약관을 불러오는 중입니다…</div>
               </div>
-              <p class="pay-status" id="payStatus" role="status" aria-live="polite" hidden></p>
-              <button class="btn btn-primary btn-block btn-pay" type="submit" id="orderSubmit">결제하기</button>
               <p class="order-fine" id="orderFine">결제하기를 누르면 토스페이먼츠 결제창에서 안전하게 결제됩니다.</p>
             </div>
           </div>
         </form>
       </div>
       <div id="orderStep2" hidden></div>
+    </div>
+    <div class="modal-foot ck-foot" id="orderFoot">
+      <p class="pay-status" id="payStatus" role="status" aria-live="polite" hidden></p>
+      <div class="ck-foot-row">
+        <div class="ck-foot-total"><span>총 결제금액</span><strong id="footAmount">—</strong></div>
+        <button class="btn btn-primary btn-pay" type="submit" form="orderForm" id="orderSubmit">결제하기</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2010,6 +2026,8 @@ button{font:inherit;}
   var payAgreeSection = document.getElementById('payAgreeSection');
   var paymentMethodEl = document.getElementById('payment-method');
   var agreementEl = document.getElementById('agreement');
+  var payLoadingEl = document.getElementById('payLoading');
+  var agreeLoadingEl = document.getElementById('agreeLoading');
   var payStatus = document.getElementById('payStatus');
   var orderFine = document.getElementById('orderFine');
   var orderForm = document.getElementById('orderForm');
@@ -2017,6 +2035,8 @@ button{font:inherit;}
   var orderStep1 = document.getElementById('orderStep1');
   var orderStep2 = document.getElementById('orderStep2');
   var orderModalEl = document.querySelector('.modal-order');
+  var orderFoot = document.getElementById('orderFoot');
+  var footAmount = document.getElementById('footAmount');
   var checkoutGrid = document.getElementById('checkoutGrid');
   var buyerHint = document.getElementById('buyerHint');
   var ofEmail = document.getElementById('ofEmail');
@@ -2130,8 +2150,10 @@ button{font:inherit;}
     tossReadyPlan = null;
     paying = false;
     setPayStatus('');
-    paymentMethodEl.innerHTML = '<div class="pay-loading"><span class="spinner" aria-hidden="true"></span>결제수단을 불러오는 중입니다…</div>';
-    agreementEl.innerHTML = '<div class="pay-loading"><span class="spinner" aria-hidden="true"></span>약관을 불러오는 중입니다…</div>';
+    paymentMethodEl.innerHTML = '';
+    agreementEl.innerHTML = '';
+    payLoadingEl.hidden = false;
+    agreeLoadingEl.hidden = false;
     orderSubmit.disabled = true;
     orderSubmit.textContent = '결제수단 불러오는 중…';
 
@@ -2148,6 +2170,8 @@ button{font:inherit;}
           if (seq !== tossRenderSeq || currentPlan !== key) return;
           tossWidgets = widgets;
           tossReadyPlan = key;
+          payLoadingEl.hidden = true;
+          agreeLoadingEl.hidden = true;
           orderSubmit.disabled = false;
           orderSubmit.textContent = p.submit;
         });
@@ -2155,6 +2179,8 @@ button{font:inherit;}
     }).catch(function (err) {
       if (seq !== tossRenderSeq || currentPlan !== key) return;
       console.error('[Toss Payments] widget init failed', err);
+      payLoadingEl.hidden = true;
+      agreeLoadingEl.hidden = true;
       paymentMethodEl.innerHTML = '<div class="pay-error">결제수단을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
       agreementEl.innerHTML = '';
       setPayStatus('결제 모듈을 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.', 'error');
@@ -2179,6 +2205,8 @@ button{font:inherit;}
     osPlan.innerHTML = esc(p.name) + '<span class="os-sub">' + esc(p.type) + '</span>';
     osPrice.textContent = p.amountText;
     osAmount.textContent = p.amountText;
+    footAmount.textContent = p.amountText;
+    orderFoot.hidden = false;
     ofNameLabel.innerHTML = esc(p.nameLabel) + ' <span class="req">필수</span>';
     ofName.placeholder = p.namePh;
     ofName.setAttribute('autocomplete', key === 'lab' ? 'organization' : 'name');
@@ -2197,16 +2225,21 @@ button{font:inherit;}
       : '무료 체험은 결제 정보 없이 신청할 수 있습니다.';
     if (p.paid) {
       orderSubmit.disabled = true;
-      paymentMethodEl.innerHTML = '<div class="pay-loading"><span class="spinner" aria-hidden="true"></span>결제수단을 불러오는 중입니다…</div>';
+      paymentMethodEl.innerHTML = '';
       agreementEl.innerHTML = '';
+      payLoadingEl.hidden = false;
+      agreeLoadingEl.hidden = false;
     } else {
       orderSubmit.disabled = false;
+      payLoadingEl.hidden = true;
+      agreeLoadingEl.hidden = true;
     }
     openModal('ov-order');
     if (p.paid) mountTossWidget(key);
   }
 
   function showDoneView(html) {
+    orderFoot.hidden = true;
     orderStep2.innerHTML = '<div class="done-view">' + html + '</div>';
     orderStep1.hidden = true;
     orderStep2.hidden = false;
